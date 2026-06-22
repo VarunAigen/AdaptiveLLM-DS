@@ -1,0 +1,58 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+.env
+*.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# Data files
+data/uploads/
+*.csv
+*.xlsx
+!data/sample_datasets/*.csv
+
+# Model files
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.bin
+
+# Logs
+*.log
+logs/
+
+# Docker
+docker-compose.override.yml
+
+# Jupyter
+.ipynb_checkpoints/
+
+# SHAP
+*.shap
+
+# Redis dump
+dump.rdb
+
+# Coverage
+htmlcov/
+.coverage
