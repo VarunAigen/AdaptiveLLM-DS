@@ -4,9 +4,22 @@ AdaptiveLLM-DS Backend — FastAPI Application Entry Point
 An LLM-Powered Intelligent Data Science Advisor.
 """
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.routers import analyze, recommend, train, upload
+
+# ── Logging ────────────────────────────────────────────────────────────
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger(__name__)
+
+# ── App ────────────────────────────────────────────────────────────────
 app = FastAPI(
     title="AdaptiveLLM-DS API",
     description="An LLM-Powered Intelligent Data Science Advisor that reasons, explains, adapts, and generates.",
@@ -35,14 +48,15 @@ async def health_check():
     }
 
 
-# Router imports will be added as modules are built
-# from routers import upload, analyze, recommend, train
-# app.include_router(upload.router, prefix="/api/v1")
-# app.include_router(analyze.router, prefix="/api/v1")
-# app.include_router(recommend.router, prefix="/api/v1")
-# app.include_router(train.router, prefix="/api/v1")
+# ── Register Routers ──────────────────────────────────────────────────
+app.include_router(upload.router, prefix="/api/v1")
+app.include_router(analyze.router, prefix="/api/v1")
+app.include_router(recommend.router, prefix="/api/v1")
+app.include_router(train.router, prefix="/api/v1")
+
+logger.info("AdaptiveLLM-DS API v0.1.0 — all routers registered")
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("backend.main:app", host="0.0.0.0", port=8000, reload=True)
