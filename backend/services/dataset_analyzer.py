@@ -255,12 +255,27 @@ class DatasetAnalyzer:
         2. Last column if it's binary or low-cardinality categorical
         3. None — let the user decide
         """
-        target_keywords = {"target", "label", "class", "y", "outcome", "is_", "has_"}
+        # Exact-match keywords (common target column names)
+        exact_keywords = {
+            "target", "label", "class", "y", "outcome",
+            # Regression targets
+            "price", "cost", "revenue", "salary", "amount", "value",
+            "score", "rating", "sales", "profit", "loss", "income",
+            "wage", "rent", "total", "count",
+            # Classification targets
+            "survived", "churn", "default", "diagnosis",
+            "species", "category", "type", "result", "status",
+            "sentiment", "fraud", "spam", "approved", "response",
+        }
+        # Prefix keywords
+        prefix_keywords = {"is_", "has_", "target_", "label_", "predicted_"}
 
-        # Rule 1: name match
+        # Rule 1: exact name match
         for col_info in columns:
             name_lower = col_info.name.lower().strip()
-            if name_lower in target_keywords or any(name_lower.startswith(kw) for kw in target_keywords):
+            if name_lower in exact_keywords:
+                return col_info.name
+            if any(name_lower.startswith(kw) for kw in prefix_keywords):
                 return col_info.name
 
         # Rule 2: last column if binary / low cardinality
@@ -268,6 +283,11 @@ class DatasetAnalyzer:
         if last and (last.unique_count <= 10 or last.is_categorical):
             if last.cardinality < HIGH_CARDINALITY_THRESHOLD:
                 return last.name
+
+        # Rule 3: last numeric column (common convention in ML datasets)
+        numeric_cols = [c for c in columns if c.is_numeric]
+        if numeric_cols and columns[-1].is_numeric:
+            return columns[-1].name
 
         return None
 

@@ -99,7 +99,7 @@ if st.button("🚀 Get AI Recommendations", type="primary", use_container_width=
                     "user_level": user_level,
                     "top_k": top_k,
                 },
-                timeout=60,
+                timeout=10,
             )
             if resp.status_code == 200:
                 result = resp.json()
@@ -108,28 +108,46 @@ if st.button("🚀 Get AI Recommendations", type="primary", use_container_width=
         except Exception:
             pass
 
-        # Fallback: use local engine
+        # Fallback: use rule-based engine directly (no LLM download needed)
         if recommendations is None:
-            from backend.models.schemas import DatasetMetadata, ExpertiseLevel
-            from backend.services.llm_engine import LLMEngine
+            from backend.models.schemas import DatasetMetadata, ExpertiseLevel, TaskType
+            from backend.utils.fallback import fallback_recommend
 
             meta_obj = DatasetMetadata(**metadata)
-            engine = LLMEngine()
 
-            task_type, confidence, reasoning = engine.classify_task(meta_obj, target_col)
-            domain, _ = engine.detect_domain(meta_obj)
-            recs = engine.recommend_models(
+            # Determine task type from target column
+            if target_col and target_col in [c["name"] for c in metadata["columns"]]:
+                col_info = next(c for c in metadata["columns"] if c["name"] == target_col)
+                if col_info.get("is_numeric") and col_info.get("unique_count", 0) > 10:
+                    task_type_val = "regression"
+                elif col_info.get("unique_count", 0) == 2:
+                    task_type_val = "binary_classification"
+                elif col_info.get("unique_count", 0) <= 10:
+                    task_type_val = "classification"
+                else:
+                    task_type_val = "regression"
+            else:
+                # No target → unsupervised
+                task_type_val = "clustering"
+
+            # Get rule-based recommendations (instant, no model download)
+            recs = fallback_recommend(
+                task_type=TaskType(task_type_val),
                 metadata=meta_obj,
-                task_type=task_type.value,
-                domain=domain,
-                target_column=target_col,
-                user_level=ExpertiseLevel(user_level),
                 top_k=top_k,
             )
 
+            reasoning = (
+                f"Based on dataset analysis: {metadata['num_rows']:,} rows × "
+                f"{metadata['num_columns']} columns with "
+                f"{metadata['numeric_columns']} numeric features. "
+                f"Task type detected as **{task_type_val.replace('_', ' ')}** "
+                f"for target column `{target_col or 'auto'}`."
+            )
+
             result = {
-                "detected_task_type": task_type.value,
-                "detected_domain": domain,
+                "detected_task_type": task_type_val,
+                "detected_domain": "general",
                 "recommendations": [r.model_dump() for r in recs],
                 "explanation": reasoning,
             }
